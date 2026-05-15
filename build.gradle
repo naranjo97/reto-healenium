@@ -1,0 +1,33 @@
+plugins {
+    id 'java'
+    id 'net.serenity-bdd.serenity-gradle-plugin' version '4.2.16'
+}
+
+group = 'com.reto.healenium'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    serenityVersion = '4.2.16'
+    healeniumVersion = '3.5.4'
+}
+
+dependencies {
+    implementation "net.serenity-bdd:serenity-core:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-junit:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-screenplay:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-screenplay-webdriver:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-cucumber:${serenityVersion}"
+    implementation "com.epam.healenium:healenium-web:${healeniumVersion}"
+    testImplementation "junit:junit:4.13.2"
+}
+
+test {
+    useJUnit()
+    systemProperties System.getProperties()
+}
+
+gradle.startParameter.continueOnFailure = true

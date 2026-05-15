@@ -1,0 +1,60 @@
+services:
+
+  postgres-db:
+    image: postgres:11
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: healenium
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: postgres -c search_path=public
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d healenium"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  hlm-backend:
+    image: healenium/hlm-backend:3.4.4
+    container_name: hlm-backend
+    ports:
+      - "7878:7878"
+      - "8085:8085"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/healenium
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_HIKARI_CONNECTIONINITSQL: "SET search_path TO public"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+
+  selector-imitator:
+    image: healenium/hlm-selector-imitator:1.2
+    container_name: selector-imitator
+    ports:
+      - "8000:8000"
+
+  selenium:
+    image: selenium/standalone-chrome:4.18.1-20240224
+    container_name: selenium
+    shm_size: '2gb'
+    ports:
+      - "4444:4444"
+
+  hlm-proxy:
+    image: healenium/hlm-proxy:2.1.2
+    container_name: hlm-proxy
+    network_mode: "container:hlm-backend"
+    environment:
+      TZ: America/Bogota
+      SELENIUM_SERVER_URL: http://selenium:4444
+      KEY_SELECTOR_URL: http://selector-imitator:8000
+    depends_on:
+      - hlm-backend
+      - selenium
+      - selector-imitator
